@@ -1,0 +1,36 @@
+Fecha: 2026-11-25 01:26:22 (hora local)
+
+== 1. El mismo ataque de antes: puerto 1883 sin cifrar
+Error: Connection refused
+-> RECHAZADO
+
+== 2. Puerto 8883 sin el certificado de nuestra CA
+Error: Protocol error
+-> RECHAZADO
+
+== 3. Con TLS, sin usuario
+Connection error: Connection Refused: not authorised.
+Error: The connection was refused.
+-> RECHAZADO
+
+== 4. Con TLS y clave equivocada
+Connection error: Connection Refused: not authorised.
+Error: The connection was refused.
+-> RECHAZADO
+
+== 5. Espiar con TLS, sin usuario
+Connection error: Connection Refused: not authorised.
+-> RECHAZADO
+
+== 6. ACL: nodo01 intenta publicar como nodo02
+Warning: Publish 1 failed: Not authorized.
+-> RECHAZADO
+
+== 7. ACL: servicio (solo lectura) intenta publicar
+Warning: Publish 1 failed: Not authorized.
+-> RECHAZADO
+
+== 8. Control: servicio lee con su clave (debe ser PERMITIDO)
+{"temperatura":30.0,"humedad":60.9,"luz":5,"confort":"amarillo","edad_ms":43}
+-> PERMITIDO
+Fin: 01:26:32

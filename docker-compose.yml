@@ -1,0 +1,112 @@
+name: microclima
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1883:1883"
+      - "${MQTT_BIND:-127.0.0.1}:8883:8883"
+    volumes:
+      - ./mosquitto/config/${MOSQUITTO_CONF:-mosquitto.seguro.conf}:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/config/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/config/passwd:/mosquitto/config/passwd:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
+      - mosquitto_data:/mosquitto/data
+
+  influxdb:
+    image: influxdb:2.7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_USER}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUX_BUCKET}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - influx_data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  servicio:
+    build: ./servicio
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 8883
+      MQTT_CA: /certs/ca.crt
+      MQTT_USER: servicio
+      MQTT_PASS: ${MQTT_SERVICIO_PASS}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_ORG: ${INFLUX_ORG}
+      INFLUX_BUCKET: ${INFLUX_BUCKET}
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - ./mosquitto/certs/ca.crt:/certs/ca.crt:ro
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/microclima.json
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 5s
+      INFLUX_ORG: ${INFLUX_ORG}
+      INFLUX_BUCKET: ${INFLUX_BUCKET}
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  # Demostracion de seguridad: solo se ejecutan con "docker compose run"
+  atacante:
+    build: ./seguridad
+    profiles: [demo]
+    command: ["/demo/antes.sh"]
+    environment:
+      MQTT_NODO_PASS: ${MQTT_NODO_PASS}
+      MQTT_SERVICIO_PASS: ${MQTT_SERVICIO_PASS}
+    volumes:
+      - ./mosquitto/certs/ca.crt:/certs/ca.crt:ro
+
+  captura:
+    build: ./seguridad
+    profiles: [demo]
+    network_mode: service:mosquitto
+    user: root
+    command: ["/demo/captura.sh"]
+
+  crear-seguridad:
+    build: ./seguridad
+    profiles: [demo]
+    user: root
+    command: ["/demo/crear_seguridad.sh"]
+    environment:
+      MQTT_NODO_PASS: ${MQTT_NODO_PASS}
+      MQTT_SERVICIO_PASS: ${MQTT_SERVICIO_PASS}
+    volumes:
+      - ./mosquitto:/salida
+      - ./firmware/include:/include
+
+volumes:
+  mosquitto_data:
+  influx_data:
+  grafana_data:

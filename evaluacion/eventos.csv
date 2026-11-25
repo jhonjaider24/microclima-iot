@@ -1,0 +1,7 @@
+inicio,fin,accion,esperado
+2026-11-25 16:35:00,2026-11-25 16:35:59,soplo 1,si
+2026-11-25 16:42:00,2026-11-25 16:42:59,soplo 2,si
+2026-11-25 16:45:00,2026-11-25 16:45:59,soplo 3,si
+2026-11-25 16:50:00,2026-11-25 16:51:40,secador,si
+2026-11-25 16:55:00,2026-11-25 16:57:00,luz apagada y ventilador encendido (aun enfriando del secador),no
+2026-11-25 17:02:10,2026-11-25 17:04:10,luz encendida sin ventilador,no

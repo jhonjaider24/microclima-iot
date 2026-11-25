@@ -1,0 +1,14 @@
+# Secretos: nunca se suben al repositorio
+.env
+firmware/include/config.h
+mosquitto/certs/
+mosquitto/config/passwd
+# Generados
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+firmware/include/ca.h
+*.key
+*.pem
+*.local

@@ -1,0 +1,8 @@
+# Permisos minimos por usuario
+user nodo01
+topic write usc/iot/microclima/aula01/nodo01/telemetria
+topic write usc/iot/microclima/aula01/nodo01/estado
+
+user servicio
+topic read usc/iot/microclima/+/+/telemetria
+topic read usc/iot/microclima/+/+/estado

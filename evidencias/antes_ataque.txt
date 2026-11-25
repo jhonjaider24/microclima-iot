@@ -1,0 +1,10 @@
+Fecha: 2026-11-25 01:09:45 (hora local)
+== 1. Espiar: leer datos del nodo sin credenciales
+usc/iot/microclima/aula01/nodo01/estado online
+usc/iot/microclima/aula01/nodo01/telemetria {"temperatura":30.5,"humedad":60.5,"luz":0,"confort":"rojo","edad_ms":43}
+usc/iot/microclima/aula01/nodo01/telemetria {"temperatura":30.5,"humedad":60.7,"luz":0,"confort":"rojo","edad_ms":43}
+== 2. Inyectar: publicar 3 lecturas falsas como si fuera el nodo
+lectura falsa 1: ACEPTADA por el broker
+lectura falsa 2: ACEPTADA por el broker
+lectura falsa 3: ACEPTADA por el broker
+Fin: 01:10:03

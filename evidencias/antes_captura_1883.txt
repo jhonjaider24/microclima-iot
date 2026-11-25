@@ -1,0 +1,12 @@
+Fecha: 2026-11-25 01:09:19 (hora local)
+== Captura de 25 s en el puerto 1883
+06:09:29.657350 IP 172.18.0.1.50402 > 172.18.0.4.1883: Flags [P.], seq 2435889366:2435889486, ack 2425317810, win 63, options [nop,nop,TS val 4230583948 ecr 971013427], length 120
+E.....@.@..a...........[.0....i....?X......
+.)..9.}30v.+usc/iot/microclima/aula01/nodo01/telemetria{"temperatura":30.5,"humedad":60.9,"luz":0,"confort":"rojo","edad_ms":42}
+06:09:30.383795 IP 172.18.0.1.50402 > 172.18.0.4.1883: Flags [P.], seq 120:122, ack 1, win 63, options [nop,nop,TS val 4230584674 ecr 971023416], length 2
+E..6..@.@..............[.0.N..i....?XR.....
+.).b9..8..
+06:09:39.620705 IP 172.18.0.1.50402 > 172.18.0.4.1883: Flags [P.], seq 122:242, ack 3, win 63, options [nop,nop,TS val 4230593911 ecr 971024142], length 120
+E.....@.@..^...........[.0.P..i....?X......
+.).w9...0v.+usc/iot/microclima/aula01/nodo01/telemetria{"temperatura":30.5,"humedad":60.6,"luz":0,"confort":"rojo","edad_ms":43}
+

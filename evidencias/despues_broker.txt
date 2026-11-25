@@ -1,0 +1,8 @@
+1795587983: OpenSSL Error[0]: error:0A000418:SSL routines::tlsv1 alert unknown ca
+1795587983: Client <unknown> disconnected: Protocol error.
+1795587983: Client auto-C8A47D62-1B9D-9BB0-3420-2DBA94C15557 disconnected, not authorised.
+1795587983: Client auto-52825786-22ED-AC8F-362E-73ECDC837CFA disconnected, not authorised.
+1795587983: Client auto-EF59AE31-D67C-8B0D-C45B-765486394293 disconnected, not authorised.
+1795587983: Client auto-3F09501D-7D5B-E28F-8DCA-B95BE6CA3868 disconnected.
+1795587983: Client auto-C5D3401F-7788-78FF-7909-E7B4F07F4742 disconnected.
+1795587991: Client auto-6E55B03F-1E70-144A-078F-6FF2F367B4C8 disconnected.
