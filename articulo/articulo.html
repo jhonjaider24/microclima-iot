@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Monitor inteligente de microclima para aulas y espacios cerrados</title>
+<style>
+  @page { size: Letter; margin: 2.5cm 2.5cm 2.3cm 2.5cm;
+    @bottom-right { content: counter(page); font: 9pt Calibri, Arial, sans-serif; color: #595959; } }
+  * { box-sizing: border-box; }
+  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.3; color: #1a1a1a;
+    margin: 0; background: #fff; text-align: justify; hyphens: auto; }
+  header { text-align: center; padding-bottom: 12pt; margin-bottom: 14pt; border-bottom: 1.5px solid #2F5496; }
+  .inst { font-size: 10pt; color: #44546A; }
+  h1 { font-family: "Calibri Light", Calibri, Arial, sans-serif; font-size: 22pt; font-weight: normal; color: #1F3864;
+    margin: 8pt 0 10pt; line-height: 1.15; }
+  .autores { font-size: 12pt; font-weight: bold; }
+  .afil { font-size: 10.5pt; color: #404040; margin-top: 2pt; }
+  .resumen { margin: 0 0 6pt; }
+  .clave { margin-bottom: 4pt; }
+  h2 { font-family: "Calibri Light", Calibri, Arial, sans-serif; font-size: 15pt; font-weight: normal; color: #2F5496;
+    margin: 16pt 0 6pt; break-after: avoid; }
+  h3 { font-size: 12pt; font-weight: bold; color: #2F5496; margin: 10pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul { margin: 0 0 7pt 0; padding-left: 1.4em; }
+  li { margin-bottom: 3pt; }
+  figure { margin: 10pt 0 12pt; break-inside: avoid; text-align: center; }
+  figure img, figure svg { max-width: 100%; }
+  figcaption { font-size: 9.5pt; font-style: italic; color: #44546A; text-align: center; margin: 5pt 6% 0; }
+  figcaption b { font-style: normal; }
+  .tabla { break-inside: avoid; margin: 10pt 0 12pt; }
+  .tcap { font-size: 9.5pt; font-style: italic; color: #44546A; text-align: center; margin-bottom: 4pt; }
+  .tcap b { font-style: normal; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; text-align: left; line-height: 1.25; }
+  th { background: #D9E2F3; border: 1px solid #8EAADB; padding: 3pt 5pt; font-weight: bold; color: #1F3864; }
+  td { border: 1px solid #B4C6E7; padding: 3pt 5pt; vertical-align: top; }
+  tr:nth-child(odd) td { background: #F5F8FC; }
+  td.n, th.n { text-align: center; white-space: nowrap; }
+  .eq { text-align: center; margin: 6pt 0; font-family: "Cambria Math", Cambria, serif; font-style: italic; }
+  .eq span { float: right; font-style: normal; font-family: Calibri, Arial, sans-serif; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; color: #333; }
+  .ref p { padding-left: 2.2em; text-indent: -2.2em; font-size: 10pt; margin-bottom: 3pt; text-align: left; }
+  .arq text { font-family: Calibri, Arial, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <div class="inst">Universidad Santiago de Cali · Facultad de Ingeniería · Internet de las Cosas · 2026B</div>
+  <h1>Monitor inteligente de microclima para aulas y espacios cerrados con detección de anomalías y MQTT seguro</h1>
+  <div class="autores">Jhon Jaider Montaño Conu &nbsp;·&nbsp; Juan Sebastian Guerrero Ceron</div>
+  <div class="afil">Estudiantes de Ingeniería, Universidad Santiago de Cali, Cali, Colombia</div>
+  <div class="afil">Profesor: Jonathan Alejandro Hernández Herrera</div>
+</header>
+
+
+<h2>Resumen</h2>
+<p class="resumen">En las aulas de clima cálido, como las de Cali, la temperatura, la humedad y la luz cambian durante el día sin que nadie las mida. Este trabajo presenta un sistema IoT de bajo costo con un nodo ESP32 que mide estas variables con un DHT22 y una fotorresistencia. El nodo indica el confort en una pantalla OLED y un LED, y publica cada 10&nbsp;s por MQTT sobre TLS. Un servicio en Python guarda las lecturas en InfluxDB y marca anomalías combinando un z-score móvil y una carta EWMA. Grafana muestra el tiempo real, el histórico y las alertas. Con 4 eventos provocados y 3,32&nbsp;h de datos, el detector encontró 3 de los 4 eventos con 0,60 falsas alarmas por hora, frente a 1 de 4 y 1,51 del umbral fijo de confort. Se analizó la superficie de ataque con STRIDE y OWASP IoT Top 10. Se demostró que, sin seguridad, un cliente anónimo inyecta lecturas falsas y lee el tráfico; con TLS, usuarios y ACL, esos ataques se rechazan.</p>
+<p class="clave"><b>Palabras clave:</b> IoT, ESP32, MQTT, TLS, InfluxDB, Grafana, detección de anomalías, EWMA, z-score, superficie de ataque.</p>
+
+<h2>1. Introducción</h2>
+<p>En salones, oficinas y habitaciones cerradas de climas cálidos, la temperatura, la humedad relativa y la iluminación varían a lo largo del día. Los ocupantes solo notan el problema cuando ya sienten incomodidad. Quien administra el espacio no tiene datos para decidir cuándo ventilar, encender el aire acondicionado o apagar luces. Tampoco cuenta con un histórico para reconocer comportamientos inusuales, como una humedad que sube de golpe.</p>
+<p>El objetivo es diseñar e implementar un sistema IoT que mida estas tres variables en un espacio cerrado, almacene los datos, los muestre en tiempo real y detecte condiciones anómalas, con comunicación protegida. El sistema informa y alerta, pero no controla equipos: la decisión sigue en manos de las personas. Los usuarios son los ocupantes, que ven el confort en el propio nodo, y el administrador, que consulta el dashboard y recibe las alertas.</p>
+<p>El artículo presenta la arquitectura (sección&nbsp;2), el modelo de datos (sección&nbsp;3), la visualización (sección&nbsp;4), el método de anomalías y su evaluación (secciones&nbsp;5 y 6) y el análisis de seguridad (sección&nbsp;7). Termina con los resultados de operación, las limitaciones y las conclusiones. El código, la configuración y las evidencias están en el repositorio del proyecto.</p>
+
+<h2>2. Arquitectura</h2>
+<figure>
+<svg class="arq" viewBox="0 0 720 150" width="100%" xmlns="http://www.w3.org/2000/svg" font-size="10" fill="#111">
+  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect x="4" y="22" width="138" height="104" rx="6" fill="#eef4fb" stroke="#2563a8"/>
+  <text x="73" y="38" text-anchor="middle" font-weight="bold">Nodo ESP32</text>
+  <text x="73" y="54" text-anchor="middle">DHT22 (T, HR) · LDR (luz)</text>
+  <text x="73" y="68" text-anchor="middle">OLED SSD1306 · LED</text>
+  <text x="73" y="82" text-anchor="middle">Confort local</text>
+  <text x="73" y="96" text-anchor="middle">Cola de 360 lecturas</text>
+  <text x="73" y="110" text-anchor="middle">Última voluntad</text>
+  <rect x="190" y="22" width="118" height="104" rx="6" fill="#fdf3e4" stroke="#c77a12"/>
+  <text x="249" y="38" text-anchor="middle" font-weight="bold">Mosquitto 2.0</text>
+  <text x="249" y="56" text-anchor="middle">Puerto 8883, TLS</text>
+  <text x="249" y="70" text-anchor="middle">Usuario y clave</text>
+  <text x="249" y="84" text-anchor="middle">ACL por tópico</text>
+  <text x="249" y="98" text-anchor="middle">Sin anónimos</text>
+  <rect x="356" y="22" width="126" height="104" rx="6" fill="#eef7ee" stroke="#2e7d32"/>
+  <text x="419" y="38" text-anchor="middle" font-weight="bold">Servicio Python</text>
+  <text x="419" y="56" text-anchor="middle">Validación del JSON</text>
+  <text x="419" y="70" text-anchor="middle">z-score móvil + EWMA</text>
+  <text x="419" y="84" text-anchor="middle">Hora real (edad_ms)</text>
+  <text x="419" y="98" text-anchor="middle">Estado del nodo</text>
+  <rect x="530" y="22" width="80" height="104" rx="6" fill="#f3eefa" stroke="#6a3fa0"/>
+  <text x="570" y="38" text-anchor="middle" font-weight="bold">InfluxDB</text>
+  <text x="570" y="56" text-anchor="middle">2.7</text>
+  <text x="570" y="72" text-anchor="middle">bucket</text>
+  <text x="570" y="86" text-anchor="middle">microclima</text>
+  <rect x="640" y="22" width="76" height="104" rx="6" fill="#fbeeee" stroke="#b3261e"/>
+  <text x="678" y="38" text-anchor="middle" font-weight="bold">Grafana</text>
+  <text x="678" y="56" text-anchor="middle">11.6</text>
+  <text x="678" y="72" text-anchor="middle">Tiempo real</text>
+  <text x="678" y="86" text-anchor="middle">Histórico</text>
+  <text x="678" y="100" text-anchor="middle">Alertas</text>
+  <line x1="142" y1="74" x2="188" y2="74" stroke="#333" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="165" y="66" text-anchor="middle" font-size="8.5">WiFi</text>
+  <text x="165" y="88" text-anchor="middle" font-size="8.5">MQTTS</text>
+  <line x1="308" y1="74" x2="354" y2="74" stroke="#333" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="331" y="88" text-anchor="middle" font-size="8.5">MQTTS</text>
+  <line x1="482" y1="74" x2="528" y2="74" stroke="#333" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="505" y="88" text-anchor="middle" font-size="8.5">HTTP</text>
+  <line x1="610" y1="74" x2="638" y2="74" stroke="#333" stroke-width="1.4" marker-end="url(#f)"/>
+  <rect x="184" y="6" width="532" height="138" rx="8" fill="none" stroke="#888" stroke-dasharray="5 4"/>
+  <text x="450" y="140" text-anchor="middle" font-size="8.5" fill="#555">PC con Docker Compose: solo el 8883 se publica en la red; 3000 y 8086 escuchan en 127.0.0.1</text>
+</svg>
+<figcaption><b>Figura 1.</b> Arquitectura del sistema. El nodo publica por MQTT con TLS; el servicio guarda en InfluxDB y Grafana consulta la base.</figcaption>
+</figure>
+
+<h3>2.1 Nodo sensor</h3>
+<p>El nodo usa un ESP32 NodeMCU-32S con un DHT22 en GPIO&nbsp;4, que mide temperatura y humedad relativa [8]. Una fotorresistencia en divisor con 10&nbsp;kΩ, conectada a GPIO&nbsp;34, mide la luz como porcentaje relativo. Tiene además una pantalla OLED SSD1306 por I2C, en GPIO&nbsp;21 y 22, y un LED en GPIO&nbsp;25 con 330&nbsp;Ω (Figura&nbsp;2). El firmware, escrito con PlatformIO y Arduino, lee cada 10&nbsp;s y calcula el confort localmente. Es <i>rojo</i> si T&nbsp;&lt;&nbsp;20 o &gt;&nbsp;30&nbsp;°C, o si HR&nbsp;&lt;&nbsp;30 o &gt;&nbsp;80&nbsp;%. Es <i>amarillo</i> si T&nbsp;&lt;&nbsp;22 o &gt;&nbsp;28&nbsp;°C, o si HR&nbsp;&lt;&nbsp;40 o &gt;&nbsp;70&nbsp;%. En otro caso es <i>verde</i>. Son rangos de referencia inspirados en ASHRAE&nbsp;55 [1], no un cálculo de PMV.</p>
+<p>La propuesta preveía un LED RGB por colores. El LED disponible cambia de color solo, así que el estado se indica por la forma de encender: apagado en verde, destello cada 2&nbsp;s en amarillo, fijo en rojo y parpadeo rápido si falla el DHT22. La pantalla muestra los valores, el confort y el estado de la conexión.</p>
+<figure>
+<img src="../evidencias/03_montaje.jpeg" style="height:7.8cm" alt="Montaje del nodo">
+<figcaption><b>Figura 2.</b> Montaje del nodo: ESP32, DHT22, LDR, LED y OLED. La pantalla indica 30,1&nbsp;°C, 88&nbsp;% y confort rojo durante una prueba de soplo.</figcaption>
+</figure>
+<p>Para tolerar fallos de red, el nodo guarda hasta 360 lecturas en una cola circular, equivalente a 1&nbsp;h. Cada mensaje lleva <code>edad_ms</code>, el tiempo que la lectura esperó en el nodo. Al reconectar, espera 12&nbsp;s antes de vaciar la cola para que el servicio también se haya reconectado. Al conectar publica <code>online</code> retenido y deja como última voluntad <code>offline</code>, con keep-alive de 15&nbsp;s.</p>
+
+<h3>2.2 Comunicación</h3>
+<p>Se usa MQTT 3.1.1 [4] con tópicos <code>usc/iot/microclima/&lt;sala&gt;/&lt;dispositivo&gt;/telemetria</code> y <code>…/estado</code>. La telemetría es un JSON con <code>temperatura</code>, <code>humedad</code>, <code>luz</code>, <code>confort</code> y <code>edad_ms</code>. La jerarquía permite añadir salas y nodos sin cambiar el servicio, que se suscribe con comodines.</p>
+
+<h3>2.3 Servidor</h3>
+<p>Mosquitto 2.0, el servicio, InfluxDB 2.7 y Grafana 11.6 corren en Docker Compose. El servicio usa paho-mqtt e influxdb-client. Valida tipo y rango de cada campo: T en [−40,&nbsp;80], HR y luz en [0,&nbsp;100] y <code>edad_ms</code> de 2&nbsp;h como máximo. Descarta los mensajes inválidos sin detenerse y calcula la hora real como la de llegada menos <code>edad_ms</code>. Tras un reinicio, recupera los últimos 10&nbsp;min de la base para no empezar el detector desde cero.</p>
+
+<h2>3. Modelo de datos</h2>
+<p>InfluxDB es una base de series de tiempo: cada punto tiene medición, etiquetas indexadas, campos y marca de tiempo. Se usa el bucket <code>microclima</code> con dos mediciones (Tabla&nbsp;1). La sala y el dispositivo son etiquetas, por lo que filtrar o agrupar por nodo es eficiente. Junto a cada lectura se guardan los resultados del detector, de modo que cada alarma queda trazable.</p>
+<div class="tabla">
+<div class="tcap"><b>Tabla 1.</b> Modelo de datos en InfluxDB</div>
+<table>
+<tr><th>Medición</th><th>Etiquetas</th><th>Campos</th></tr>
+<tr><td><code>microclima</code></td><td>sala, dispositivo</td><td>temperatura, humedad, luz, confort (0, 1, 2); ewma_*, z_*, z_ewma_*, anomalia_* para T y HR; anomalia</td></tr>
+<tr><td><code>estado_nodo</code></td><td>sala, dispositivo</td><td>online (0 o 1)</td></tr>
+</table>
+</div>
+<p>Las consultas, escritas en Flux, se documentaron y probaron en el repositorio. Obtienen las últimas lecturas, el promedio por hora con <code>aggregateWindow</code>, las lecturas marcadas como anomalía, el conteo de lecturas guardadas y las conexiones y desconexiones del nodo. La Figura&nbsp;3 muestra el histórico de una tarde, consultado desde Grafana.</p>
+
+<h2>4. Visualización y alertas</h2>
+<p>El dashboard de Grafana se crea automáticamente al arrancar, junto con su fuente de datos y sus reglas de alerta. Tiene indicadores del valor actual de temperatura, humedad, luz, confort, última lectura y estado del nodo. También incluye series de temperatura y humedad con su EWMA, con las anomalías marcadas en rojo, la luz, el z-score con límites de ±3 y una tabla de las últimas anomalías (Figura&nbsp;3). Se refresca cada 5&nbsp;s y el selector de tiempo permite revisar cualquier rango histórico. Hay dos reglas de alerta: <i>Anomalía detectada</i>, si hubo una lectura anómala en los últimos 2&nbsp;min, y <i>Nodo desconectado</i>, si el último estado es <code>offline</code>.</p>
+<figure>
+<img src="../evidencias/08_grafana_historico.png" style="width:100%" alt="Dashboard de Grafana">
+<figcaption><b>Figura 3.</b> Dashboard de Grafana, histórico del 25 de noviembre de 13:15 a 16:03. Los dos picos de humedad marcados en rojo son las dos falsas alarmas de la sección&nbsp;6. Los indicadores y la alerta <i>Nodo desconectado</i> corresponden al momento de la captura, con el nodo desconectado para cambiar cables.</figcaption>
+</figure>
+
+<h2>5. Detección de anomalías</h2>
+<p>Un umbral fijo solo indica si un valor está fuera del rango de confort. No detecta un cambio brusco dentro del rango y alarma durante horas si el cuarto está caluroso. Por eso se comparan las lecturas con la historia reciente del mismo nodo [9]. Para cada variable, T y HR, y cada lectura nueva <i>x<sub>t</sub></i>, se usan las últimas <i>N</i>&nbsp;=&nbsp;30 lecturas normales (5&nbsp;min), sin incluir <i>x<sub>t</sub></i>. Con ellas se calculan la media μ y la desviación σ, con un mínimo σ<sub>min</sub>: 0,3&nbsp;°C para T y 1,0&nbsp;% para HR. Así, el ruido de resolución del DHT22 en un cuarto muy estable no se toma como anomalía.</p>
+<p class="eq">z<sub>t</sub> = (x<sub>t</sub> − μ) / σ <span>(1)</span></p>
+<p class="eq">E<sub>t</sub> = λ x<sub>t</sub> + (1 − λ) E<sub>t−1</sub> <span>(2)</span></p>
+<p class="eq">z<sup>E</sup><sub>t</sub> = (E<sub>t</sub> − μ) / (σ √(λ / (2 − λ))) <span>(3)</span></p>
+<p>La ecuación (1) es el z-score móvil. Las ecuaciones (2) y (3) definen la carta EWMA [2], [3], con λ&nbsp;=&nbsp;0,2 y su desviación asintótica. Una lectura es anómala si |z<sub>t</sub>|&nbsp;&gt;&nbsp;3 y |z<sup>E</sup><sub>t</sub>|&nbsp;&gt;&nbsp;3. El z-score reacciona a saltos de una sola lectura, y la EWMA exige que el cambio sea grande o se mantenga. Exigir ambos se diseñó para reducir falsas alarmas por lecturas aisladas.</p>
+<p>Tres reglas completan el método. Hay un calentamiento de 15 lecturas antes de evaluar. Las lecturas anómalas no entran en la ventana, para no contaminarla. Si la anomalía dura 30 lecturas seguidas, se acepta como el nuevo comportamiento normal y la ventana se reemplaza por las lecturas recientes. Por diseño, el método no detecta derivas lentas, como el enfriamiento gradual con un ventilador, porque la ventana las sigue.</p>
+
+<h2>6. Evaluación de la detección</h2>
+<p>Se evaluó con datos reales del 25 de noviembre en dos tramos. El primero es un reposo de 13:15 a 16:03, sin intervenciones, de 1008 lecturas. El segundo es una prueba de eventos de 16:34 a 17:06, de 186 lecturas. En la prueba se provocaron 3 soplos a menos de 10&nbsp;cm del sensor y una ráfaga de secador de 100&nbsp;s. También se hicieron 2 controles que no deben alarmar: apagar la luz con ventilador y encender la luz. Los eventos se anotaron con hora de minuto. Un script repite las mismas lecturas con cuatro métodos: umbral fijo (confort rojo), solo z-score, solo EWMA y la combinación. La repetición coincidió en las 1194 lecturas con lo marcado en vivo.</p>
+<p>Un evento se considera <i>detectado</i> si un episodio de alarma empieza entre su inicio y 60&nbsp;s después de su fin. Un episodio agrupa alarmas separadas por 30&nbsp;s o menos. Cualquier otro episodio cuenta como <i>falsa alarma</i>, incluidos los de causa no confirmada.</p>
+<div class="tabla">
+<div class="tcap"><b>Tabla 2.</b> Resultados en 3,32 h y 4 eventos provocados</div>
+<table>
+<tr><th>Método</th><th class="n">Detect.</th><th class="n">Falsas</th><th class="n">Falsas/h</th><th class="n">Precisión</th><th class="n">Recall</th></tr>
+<tr><td>Umbral fijo</td><td class="n">1/4</td><td class="n">5</td><td class="n">1,51</td><td class="n">0,17</td><td class="n">0,25</td></tr>
+<tr><td>z-score</td><td class="n">3/4</td><td class="n">2</td><td class="n">0,60</td><td class="n">0,60</td><td class="n">0,75</td></tr>
+<tr><td>EWMA</td><td class="n">3/4</td><td class="n">2</td><td class="n">0,60</td><td class="n">0,60</td><td class="n">0,75</td></tr>
+<tr><td><b>z-score y EWMA</b></td><td class="n"><b>3/4</b></td><td class="n"><b>2</b></td><td class="n"><b>0,60</b></td><td class="n"><b>0,60</b></td><td class="n"><b>0,75</b></td></tr>
+</table>
+</div>
+<figure>
+<img src="fig_eventos.svg" style="width:96%" alt="Prueba de eventos">
+<figcaption><b>Figura 4.</b> Prueba de eventos (25 de noviembre, 16:34–17:06). S1–S3: soplos; C1: luz apagada y ventilador; C2: luz encendida. Los puntos rojos son las lecturas que el método combinado marcó como anomalía.</figcaption>
+</figure>
+<p>Los soplos 2 y 3 elevaron la HR de 64,7 a 71,5&nbsp;% y de 64,9 a 71,2&nbsp;%, y se detectaron en la lectura del salto. En el soplo 1 la HR no cambió, entre 65,5 y 65,8&nbsp;%, así que el aliento probablemente no llegó al sensor. Aun así se cuenta como omitido. El secador llevó T a 48,6&nbsp;°C y bajó la HR a 32,0&nbsp;%. El método combinado lo marcó a las 16:50:53, una lectura después del primer cambio. El z-score solo ya superaba 3 a las 16:50:43, mientras la EWMA estaba en 2,7: exigir ambos cuesta hasta una lectura de retardo. El control C2 no generó alarmas. El C1 no es válido, porque ocurrió mientras el sensor aún se enfriaba del secador.</p>
+<figure>
+<img src="fig_reposo.svg" style="width:96%" alt="Reposo">
+<figcaption><b>Figura 5.</b> Humedad durante el reposo (13:15–16:03). Las únicas dos alarmas, a las 13:17 y 14:58, son subidas rápidas de HR, de 66 a 86,5&nbsp;% y de 64,9 a 77,1&nbsp;%, sin causa confirmada.</figcaption>
+</figure>
+<p>En el reposo hubo dos episodios de alarma (Figura&nbsp;5). Su forma, una subida en 20–30&nbsp;s y una caída en cerca de 1&nbsp;min, es igual a la de un soplo. Probablemente fue alguien cerca del sensor, pero no se confirmó y por eso se cuentan como falsas alarmas. El umbral fijo detectó solo el secador. Además, en el reposo alarmó 5 veces, cuando el cuarto superó 30&nbsp;°C o la HR pasó de 80&nbsp;%. Esas alertas son útiles para el confort, pero no son eventos anómalos.</p>
+<p>En esta muestra, la combinación no superó al z-score ni a la EWMA por separado: dieron el mismo resultado. Con solo 4 eventos y 3,32&nbsp;h, los porcentajes son orientativos. También se observó un efecto de la regla de adaptación: tras 5&nbsp;min de alarma por el secador, el detector aceptó 38–41&nbsp;°C como normal. La alarma terminó con el sensor aún caliente, y durante los minutos siguientes fue menos sensible. En una prueba exploratoria nocturna se detectaron dos soplos, a las 00:33 y 00:54. Un ventilador encendido a las 00:40 no se detectó, como se esperaba en un cambio lento. No se incluyó en la Tabla&nbsp;2 porque las horas no se anotaron con antelación.</p>
+
+<h2>7. Seguridad</h2>
+<h3>7.1 Superficie de ataque</h3>
+<p>Se identificaron activos, puntos de entrada y amenazas con STRIDE [6], y se contrastaron con OWASP IoT Top 10 [5]. Los activos principales son la integridad de las lecturas y del histórico, las credenciales de MQTT, InfluxDB y Grafana, la clave WiFi guardada en el nodo, la clave privada del broker, la disponibilidad del servicio y la privacidad de los ocupantes: la luz y la temperatura permiten inferir presencia. Los puntos de entrada son el USB y los sensores del nodo, la red WiFi, MQTT en los puertos 8883 y 1883, InfluxDB en 8086, Grafana en 3000, los archivos del PC y las dependencias de terceros. Se registraron 22 amenazas; la Tabla&nbsp;3 resume las principales.</p>
+<div class="tabla">
+<div class="tcap"><b>Tabla 3.</b> Amenazas principales, mitigación y estado</div>
+<table>
+<tr><th>Amenaza</th><th>STRIDE</th><th>Mitigación</th><th>Estado</th></tr>
+<tr><td>Cliente no autorizado publica lecturas falsas como el nodo</td><td>S, T</td><td>Usuario y clave, sin anónimos, 1883 cerrado</td><td>Probada</td></tr>
+<tr><td>Captura del tráfico (datos y tópicos legibles)</td><td>I</td><td>TLS 1.2 o superior en 8883</td><td>Probada</td></tr>
+<tr><td>Suscripción para espiar los datos</td><td>I</td><td>Usuario, clave y ACL</td><td>Probada</td></tr>
+<tr><td>Con la clave de un nodo se suplanta a otro; el servicio publica</td><td>S, E</td><td>ACL: <code>nodo01</code> solo escribe sus tópicos; <code>servicio</code> solo lee</td><td>Probada</td></tr>
+<tr><td>Broker falso</td><td>S, I</td><td>Nodo y servicio verifican la CA y el nombre del broker</td><td>Aplicada</td></tr>
+<tr><td>Acceso al dashboard o a la base</td><td>I, E</td><td>Solo escuchan en 127.0.0.1 y piden credenciales (401 sin ellas)</td><td>Probada</td></tr>
+<tr><td>Mensajes malformados o fuera de rango</td><td>T, D</td><td>Validación de tipo y rango; descarte sin caída</td><td>Probada</td></tr>
+<tr><td>Caída del broker o pérdida de WiFi</td><td>D</td><td>Cola de 1 h, reconexión, última voluntad</td><td>Probada (1 min)</td></tr>
+<tr><td>Robo de la placa y extracción de claves de la flash</td><td>I</td><td>Cifrado de flash y arranque seguro</td><td>Pendiente</td></tr>
+<tr><td>Saturación del broker</td><td>D</td><td>Límites de conexiones y tamaño de mensaje</td><td>Pendiente</td></tr>
+</table>
+</div>
+
+<h3>7.2 Demostración antes y después</h3>
+<p>El componente demostrado es el broker con TLS, autenticación y ACL [7]. Se generó una CA propia y un certificado de servidor para el nombre <code>microclima-broker</code>. El nodo y el servicio verifican ese certificado. Cada uno tiene usuario y clave aleatoria, y la ACL da permisos mínimos por tópico. Un archivo <code>.env</code> elige entre dos escenarios, y el ataque se lanza desde un contenedor en la misma red que el broker.</p>
+<p><i>Antes</i>, con el puerto 1883 sin cifrar y anónimo, el atacante leyó la telemetría del nodo sin credenciales. Luego publicó 3 lecturas falsas de 55&nbsp;°C y 20&nbsp;%, que el broker aceptó y quedaron en la base y el dashboard (Figura&nbsp;6). Una captura con tcpdump mostró el tópico y el JSON en texto plano. <i>Después</i>, los 7 intentos de ataque fueron rechazados y la lectura autorizada de control fue permitida (Tabla&nbsp;4, Figura&nbsp;7). En la captura del 8883 solo se ve contenido cifrado.</p>
+<figure>
+<img src="../evidencias/01_grafana_ataque.png" style="width:74%" alt="Ataque">
+<figcaption><b>Figura 6.</b> Antes: las lecturas falsas de 55&nbsp;°C y 20&nbsp;% inyectadas sin credenciales a las 01:10 llegan al dashboard.</figcaption>
+</figure>
+<div class="tabla">
+<div class="tcap"><b>Tabla 4.</b> Pruebas antes y después</div>
+<table>
+<tr><th>Prueba</th><th>Antes</th><th>Después</th></tr>
+<tr><td>Publicar datos falsos sin credenciales</td><td>Aceptado</td><td>Rechazado</td></tr>
+<tr><td>Espiar tópicos sin credenciales</td><td>Permitido</td><td>Rechazado</td></tr>
+<tr><td>Leer el tráfico capturado</td><td>Legible</td><td>Cifrado</td></tr>
+<tr><td>Conectar sin confiar en nuestra CA</td><td>–</td><td>Rechazado</td></tr>
+<tr><td>TLS sin usuario / clave equivocada</td><td>–</td><td>Rechazado</td></tr>
+<tr><td><code>nodo01</code> publica como <code>nodo02</code></td><td>Permitido</td><td>Rechazado (ACL)</td></tr>
+<tr><td><code>servicio</code> intenta publicar</td><td>Permitido</td><td>Rechazado (ACL)</td></tr>
+<tr><td>Control: <code>servicio</code> lee con su clave</td><td>–</td><td>Permitido</td></tr>
+</table>
+</div>
+<figure>
+<img src="../evidencias/02_ataque_rechazado.png" style="width:62%" alt="Ataque rechazado">
+<figcaption><b>Figura 7.</b> Después: el broker rechaza los 7 intentos y permite la lectura autorizada.</figcaption>
+</figure>
+<p>Las lecturas falsas de 55&nbsp;°C también fueron marcadas como anomalías, con |z| de hasta 82. Sin embargo, la detección no reemplaza la autenticación: con una clave robada, un atacante podría enviar valores verosímiles que el detector no notaría.</p>
+
+<h2>8. Resultados de operación</h2>
+<p>El 25 de noviembre el sistema guardó más de 2000 lecturas en dos sesiones: 00:17–02:17 y 12:10–17:06. Entre 12:23 y 13:11 hubo 75 lecturas sin datos del DHT22 por un cable flojo tras mover el montaje. Después de ajustarlo, hubo 1 fallo en más de 1000 lecturas. Una primera prueba de reconexión perdió lecturas, porque el nodo vaciaba la cola antes de que el servicio volviera. Se añadió la espera de 12&nbsp;s y, con el broker apagado 1&nbsp;min, ya no hubo pérdidas: las lecturas llegaron con su hora real. Desde la red local solo respondió el puerto 8883; los puertos 1883, 3000 y 8086 no aceptaron conexiones.</p>
+
+<h2>9. Limitaciones y trabajo futuro</h2>
+<ul>
+<li>Pocos eventos de prueba (4) y horas anotadas sin segundos: las métricas son orientativas. Hace falta una prueba más larga, con más tipos de evento.</li>
+<li>El detector no detecta derivas lentas y, tras 5&nbsp;min de alarma, se adapta al nuevo nivel. Podría añadirse una ventana larga o un CUSUM.</li>
+<li>La clave del nodo queda en la flash sin cifrar, y el ESP32 no comprueba la fecha de vencimiento del certificado. Se proponen cifrado de flash y NVS, arranque seguro y actualización OTA firmada.</li>
+<li>El servicio y Grafana usan el token de administrador de InfluxDB, y Grafana usa HTTP. Se proponen un token limitado al bucket y HTTPS antes de abrirlo a otros equipos.</li>
+<li>No se limitaron conexiones ni tamaño de mensaje en Mosquitto, y no se probó la saturación.</li>
+<li>Si cae solo el servicio Python, las lecturas publicadas mientras tanto se pierden. Una sesión MQTT persistente con QoS&nbsp;1 lo evitaría.</li>
+</ul>
+
+<h2>10. Conclusiones</h2>
+<p>Se construyó un sistema IoT completo y reproducible para monitorear el microclima de un espacio cerrado. Lo forman un nodo ESP32 con indicador local, MQTT con TLS, un servicio de ingesta y detección, una base de series de tiempo y un dashboard con histórico y alertas. El sistema operó con datos reales y toleró desconexiones sin perder la hora de las lecturas.</p>
+<p>La detección estadística encontró 3 de 4 eventos provocados con 0,60 falsas alarmas por hora, y superó claramente al umbral fijo. En esta muestra, combinar z-score y EWMA no mejoró frente a cada método por separado y añadió hasta una lectura de retardo. Con más datos se podrá decidir si conviene mantener la combinación.</p>
+<p>En seguridad, el análisis con STRIDE mostró que el mayor riesgo era el broker abierto. La demostración probó que TLS, autenticación y ACL bloquean la inyección de datos, el espionaje y la suplantación entre clientes. El acceso físico al nodo queda como el principal riesgo pendiente.</p>
+
+<h2>Referencias</h2>
+<div class="ref">
+<p>[1] ASHRAE, <i>ANSI/ASHRAE Standard 55-2020: Thermal Environmental Conditions for Human Occupancy</i>. Atlanta, GA, EE. UU.: ASHRAE, 2020.</p>
+<p>[2] S. W. Roberts, “Control chart tests based on geometric moving averages,” <i>Technometrics</i>, vol. 1, no. 3, pp. 239–250, 1959.</p>
+<p>[3] D. C. Montgomery, <i>Introduction to Statistical Quality Control</i>, 7th ed. Hoboken, NJ, EE. UU.: Wiley, 2013.</p>
+<p>[4] OASIS, <i>MQTT Version 3.1.1</i>, OASIS Standard, 2014.</p>
+<p>[5] OWASP Foundation, “OWASP Internet of Things Top 10,” 2018.</p>
+<p>[6] A. Shostack, <i>Threat Modeling: Designing for Security</i>. Indianapolis, IN, EE. UU.: Wiley, 2014.</p>
+<p>[7] Eclipse Foundation, “mosquitto.conf – the configuration file for mosquitto,” documentación de Eclipse Mosquitto 2.0.</p>
+<p>[8] Aosong Electronics, “Digital-output relative humidity &amp; temperature sensor/module AM2302 (DHT22),” hoja de datos.</p>
+<p>[9] V. Chandola, A. Banerjee y V. Kumar, “Anomaly detection: A survey,” <i>ACM Computing Surveys</i>, vol. 41, no. 3, art. 15, 2009.</p>
+</div>
+
+</body>
+</html>
